@@ -1,0 +1,1753 @@
+{
+  "name": "Gauteng Businesses Without Websites",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "4207db4e-bd80-4b4c-b5ae-cc28066a3d5c",
+      "name": "When clicking \"Execute Workflow\"",
+      "type": "n8n-nodes-base.manualTrigger",
+      "position": [
+        416,
+        576
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "c775672d-a1f8-49de-9885-f04a2762d0e4",
+      "name": "Run workflow every hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [
+        416,
+        400
+      ],
+      "typeVersion": 1.1,
+      "disabled": true
+    },
+    {
+      "parameters": {},
+      "id": "0bb28c4e-9a7a-4bbd-aee3-cc2570db4114",
+      "name": "Execute Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        416,
+        240
+      ],
+      "typeVersion": 1,
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "51e191cb-af20-423b-9303-8523caa4ae0d",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "leftValue": "={{ $('Exponential Backoff').item.json[\"retryCount\"] }}",
+              "rightValue": 10
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4b85d717-ac46-4f9c-b699-b20405c56435",
+      "name": "Check Max Retries1",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        3296,
+        176
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "errorMessage": "Google Sheets API Limit has been triggered and the workflow has stopped"
+      },
+      "id": "35c68521-de80-4d76-908a-4b991d78f0cf",
+      "name": "Stop and Error1",
+      "type": "n8n-nodes-base.stopAndError",
+      "position": [
+        3504,
+        176
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://places.googleapis.com/v1/places:searchText",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "{\n  \"X-Goog-Api-Key\": \"AIzaSyA4k7GmHuM9_ZDyGeTGcOtXWxQ8tm2Hu50\",\n  \"X-Goog-FieldMask\": \"places.id,places.displayName,places.formattedAddress,places.types,places.location,places.nationalPhoneNumber,places.internationalPhoneNumber,places.websiteUri,places.googleMapsUri,places.rating,places.userRatingCount\"\n}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"textQuery\": \"{{ $('Subcategory').item.json.Subcategory }} in {{ $json.area }}, Gauteng, South Africa\",\n  \"pageSize\": 20,\n  \"languageCode\": \"en\",\n  \"regionCode\": \"ZA\"\n}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "5d83ecef-7483-4f27-a262-290fc69b133b",
+      "name": "GMaps API",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        1504,
+        688
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "={{ $('Settings').first().json.gs_url }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Settings').first().json.sheet }}"
+        },
+        "columns": {
+          "value": {
+            "status": "scraped",
+            "subcat": "={{ $('Subcategory').first().json.Subcategory }}",
+            "area": "={{ $('Set Area').first().json.area }}"
+          },
+          "schema": [
+            {
+              "id": "area",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "area",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "status",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "subcat",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "subcat",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "readOnly": true,
+              "required": false,
+              "displayName": "row_number",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ],
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "area"
+          ]
+        },
+        "options": {}
+      },
+      "id": "068caba7-b3e2-4dcb-a34f-5fa579350429",
+      "name": "Update Status to Success",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        2992,
+        800
+      ],
+      "executeOnce": true,
+      "typeVersion": 4.2,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "csBXZ5xK2ow0F3VR",
+          "name": "Google Sheets OAuth2 API"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "={{ $('Settings').item.json.gs_url }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "=Results"
+        },
+        "columns": {
+          "value": {
+            "type": "={{ $('Subcategory').item.json.Subcategory }}",
+            "phone": "={{ $json.place.nationalPhoneNumber }}",
+            "title": "={{ $json.place.displayName.text }}",
+            "types": "={{ $json.place.types }}",
+            "rating": "={{ $json.place.rating }}",
+            "address": "={{ $json.place.formattedAddress }}",
+            "reviews": "={{ $json.place.reviews }}",
+            "website": "={{ $json.place.websiteUri }}",
+            "place_id": "={{ $json.place.id }}",
+            "gps_coordinates": "={\"latitude\":{{ $json.place.location.latitude }},\"longitude\":{{ $json.place.location.longitude }}}",
+            "clean url": "={{ $json.place.googleMapsUri }}"
+          },
+          "schema": [
+            {
+              "id": "ACTION",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "ACTION",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "STATUS",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "STATUS",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "title",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "title",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "email",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "name",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "firstname",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "firstname",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lastname",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "lastname",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "phone",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "clean url",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "clean url",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "website",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "website",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "WP API",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "WP API",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "WP",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "WP",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "facebook",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "facebook",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "instagram",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "instagram",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "youtube",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "youtube",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tiktok",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "tiktok",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "twitter",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "twitter",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "linkedin",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "linkedin",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "pinterest",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "pinterest",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reddit",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "reddit",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "rating",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "rating",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reviews",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "reviews",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "type",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "type",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "address",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "address",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "price",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "price",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "place_id",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "place_id",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "position",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "position",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "data_id",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "data_id",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "data_cid",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "data_cid",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reviews_link",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "reviews_link",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "photos_link",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "photos_link",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "gps_coordinates",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "gps_coordinates",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "place_id_search",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "place_id_search",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "provider_id",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "provider_id",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "types",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "types",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "open_state",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "open_state",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "hours",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "hours",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "operating_hours",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "operating_hours",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "description",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "description",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "service_options",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "service_options",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "order_online",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "order_online",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "thumbnail",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "thumbnail",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "editorial_reviews",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "editorial_reviews",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "unclaimed_listing",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "unclaimed_listing",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reserve_a_table",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "reserve_a_table",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "user_review",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "user_review",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "amenities",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "amenities",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "book_online",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "book_online",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ],
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "place_id"
+          ]
+        },
+        "options": {}
+      },
+      "id": "4d0954af-40b3-4fbf-a295-3e0555c420f2",
+      "name": "Add rows in Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        2704,
+        176
+      ],
+      "typeVersion": 4.2,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "csBXZ5xK2ow0F3VR",
+          "name": "Google Sheets OAuth2 API"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4c5ad6be-28aa-455f-8ee2-edce1ab1bdbb",
+              "name": "row_number",
+              "type": "number",
+              "value": "={{ $json.row_number }}"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "b703c83e-8851-449d-9c96-afb42fabcba1",
+      "name": "Set Row Number",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1520,
+        80
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7b1629c5-cbfe-4769-8286-66b46c51cd7e",
+              "name": "area",
+              "type": "string",
+              "value": "={{ $('Loop Areas').first().json.area }}"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "b957f432-610a-4fa1-98dc-fb4b91b33113",
+      "name": "Set Area",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1312,
+        688
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "758ff896-7cd8-4f72-bfbb-e64583c5937c",
+              "name": "places.id",
+              "type": "string",
+              "value": "={{ $json.place.id }}"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "e860cb9b-5ab4-4819-b087-814808003b47",
+      "name": "Set Place ID",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        2112,
+        416
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Define the retry count (coming from a previous node or set manually)\nconst retryCount = $json[\"retryCount\"] || 0;  // If not present, default to 0\nconst maxRetries = 5;  // Define the maximum number of retries\nconst initialDelay = 1;  // Initial delay in seconds (1 second)\n\n// If the retry count is less than the max retries, calculate the delay\nif (retryCount < maxRetries) {\n    const currentDelayInSeconds = initialDelay * Math.pow(2, retryCount);  // Exponential backoff delay in seconds\n    \n    // Log the delay time for debugging\n    console.log(`Waiting for ${currentDelayInSeconds} seconds before retry...`);\n    \n    return {\n        json: {\n            retryCount: retryCount + 1,  // Increment retry count\n            waitTimeInSeconds: currentDelayInSeconds, // Pass the delay time in seconds\n            status: 'retrying',\n        }\n    };\n} else {\n    // If max retries are exceeded, return a failure response\n    return {\n        json: {\n            error: 'Max retries exceeded',\n            retryCount: retryCount,\n            status: 'failed'\n        }\n    };\n}\n"
+      },
+      "id": "7cb94ae3-c612-46c4-8725-699e63a25397",
+      "name": "Exponential Backoff",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        2896,
+        176
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "compare": "selectedFields",
+        "fieldsToCompare": "place.id,places.id",
+        "options": {}
+      },
+      "id": "ad3f76f0-e909-42a3-a5f8-e1938a9c72bb",
+      "name": "Remove Duplicates",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "position": [
+        2256,
+        512
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "amount": "={{ $json[\"waitTimeInSeconds\"] }}"
+      },
+      "id": "aa0c6231-a13b-4bee-bf14-25a9634ea1f7",
+      "name": "Wait",
+      "type": "n8n-nodes-base.wait",
+      "position": [
+        3104,
+        176
+      ],
+      "webhookId": "e0cf8da3-e4ab-490e-abcd-0c0c55b90846",
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "51e191cb-af20-423b-9303-8523caa4ae0d",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "leftValue": "={{ $('Exponential Backoff1').item.json[\"retryCount\"] }}",
+              "rightValue": 10
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f9ea7330-64f1-4f4d-9337-66910ba0209a",
+      "name": "Check Max Retries",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        3600,
+        800
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "errorMessage": "Google Sheets API Limit has been triggered and the workflow has stopped"
+      },
+      "id": "bd7e45dd-3775-4ee3-9a14-04392b5f3b84",
+      "name": "Stop and Error",
+      "type": "n8n-nodes-base.stopAndError",
+      "position": [
+        3792,
+        800
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Define the retry count (coming from a previous node or set manually)\nconst retryCount = $json[\"retryCount\"] || 0;  // If not present, default to 0\nconst maxRetries = 5;  // Define the maximum number of retries\nconst initialDelay = 1;  // Initial delay in seconds (1 second)\n\n// If the retry count is less than the max retries, calculate the delay\nif (retryCount < maxRetries) {\n    const currentDelayInSeconds = initialDelay * Math.pow(2, retryCount);  // Exponential backoff delay in seconds\n    \n    // Log the delay time for debugging\n    console.log(`Waiting for ${currentDelayInSeconds} seconds before retry...`);\n    \n    return {\n        json: {\n            retryCount: retryCount + 1,  // Increment retry count\n            waitTimeInSeconds: currentDelayInSeconds, // Pass the delay time in seconds\n            status: 'retrying',\n        }\n    };\n} else {\n    // If max retries are exceeded, return a failure response\n    return {\n        json: {\n            error: 'Max retries exceeded',\n            retryCount: retryCount,\n            status: 'failed'\n        }\n    };\n}\n"
+      },
+      "id": "3cc76e8b-01d4-4019-ac7b-af8c30798e5d",
+      "name": "Exponential Backoff1",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        3200,
+        800
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "amount": "={{ $json[\"waitTime\"] }}"
+      },
+      "id": "2cd884cc-23ff-4553-8882-e62e527b21c8",
+      "name": "Wait1",
+      "type": "n8n-nodes-base.wait",
+      "position": [
+        3392,
+        800
+      ],
+      "webhookId": "670750d4-0c4d-4fff-b139-1d60be1eac68",
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fa469a25-eb00-4011-a626-87fae7fb8bbd",
+              "name": "gs_url",
+              "type": "string",
+              "value": "https://docs.google.com/spreadsheets/d/1shbTlHO_REP3XY1bJyjee6amJuUdMuCWWpu1ifv4-yk/edit?pli=1&gid=960322720#gid=960322720"
+            },
+            {
+              "id": "df0a7a51-0ec6-47d2-9f73-bc8268385305",
+              "name": "catSheet",
+              "type": "string",
+              "value": "Google Maps Categories"
+            },
+            {
+              "id": "a1ff9a58-9ae6-4000-9fcd-6c11de23bd48",
+              "name": "sheet",
+              "type": "string",
+              "value": "Gauteng Areas"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c28e4d45-c4d2-4d54-bea0-363d2a63a999",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        688,
+        400
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "={{ $('Settings').item.json.gs_url }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Settings').item.json.catSheet }}"
+        },
+        "options": {}
+      },
+      "id": "266e0274-9d40-4ba0-a063-12f7822fe3ea",
+      "name": "GS - Get Subcategory",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        1232,
+        304
+      ],
+      "executeOnce": true,
+      "typeVersion": 4.2,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "csBXZ5xK2ow0F3VR",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d3470f6f-c66e-4223-bbf5-81e45201d45d",
+              "name": "Subcategory",
+              "type": "string",
+              "value": "={{ $json.Subcategory }}"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "f74ca6dd-f2c3-4eaf-88e8-a547a130a97f",
+      "name": "Subcategory",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1648,
+        304
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "={{ $('Settings').item.json.gs_url }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Settings').item.json.sheet }}"
+        },
+        "options": {}
+      },
+      "id": "617149d1-1977-462e-b6a4-fe1688687505",
+      "name": "GS - Get Gauteng Areas",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        912,
+        80
+      ],
+      "executeOnce": true,
+      "typeVersion": 4.2,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "csBXZ5xK2ow0F3VR",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the places array from the input data\nconst places = items[0]?.json?.body?.places || [];\n\n// Create an output array to hold each place as a separate item\nlet output = [];\n\nif (places.length > 0) {\n  for (let i = 0; i < places.length; i++) {\n    // For each place, push a new item into the output array\n    output.push({\n      json: {\n        place: places[i], // The individual place object\n        otherData: items[0].json.otherData || null  // Include other data or default to null\n      }\n    });\n  }\n} else {\n  // Log an error or handle the case where places array is empty or undefined\n  console.log('Places array is empty or undefined.');\n}\n\n// Return the output array, so each place becomes its own item\nreturn output;\n"
+      },
+      "id": "7dcf698a-7784-47cc-b46f-0e5c63fe7884",
+      "name": "Place Array",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        1904,
+        752
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "73f46a17-37c3-4cff-b5a2-aec343bb175c",
+      "name": "Loop Areas",
+      "type": "n8n-nodes-base.splitInBatches",
+      "position": [
+        992,
+        288
+      ],
+      "typeVersion": 3
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "03bcc1a3-148f-464c-8bf4-b0364648f2e6",
+      "name": "Loop Subcats",
+      "type": "n8n-nodes-base.splitInBatches",
+      "position": [
+        1104,
+        624
+      ],
+      "typeVersion": 3
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "={{ $('Settings').first().json.gs_url }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Settings').first().json.sheet }}"
+        },
+        "options": {}
+      },
+      "id": "d8211aeb-3e8e-434f-a3a9-baec01e38fbd",
+      "name": "GS - Get Status",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        2752,
+        592
+      ],
+      "executeOnce": true,
+      "typeVersion": 4.2,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "csBXZ5xK2ow0F3VR",
+          "name": "Google Sheets OAuth2 API"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "51e191cb-af20-423b-9303-8523caa4ae0d",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "leftValue": "={{ $('Exponential Backoff2').item.json[\"retryCount\"] }}",
+              "rightValue": 10
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0a29bb54-da44-4af2-84c9-d90f291970b3",
+      "name": "Check Max Retries2",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        3360,
+        592
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "errorMessage": "Google Sheets API Limit has been triggered and the workflow has stopped"
+      },
+      "id": "a70b8af4-2ce3-4bc2-a898-bc567ca757b9",
+      "name": "Stop and Error2",
+      "type": "n8n-nodes-base.stopAndError",
+      "position": [
+        3552,
+        592
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Define the retry count (coming from a previous node or set manually)\nconst retryCount = $json[\"retryCount\"] || 0;  // If not present, default to 0\nconst maxRetries = 5;  // Define the maximum number of retries\nconst initialDelay = 1;  // Initial delay in seconds (1 second)\n\n// If the retry count is less than the max retries, calculate the delay\nif (retryCount < maxRetries) {\n    const currentDelayInSeconds = initialDelay * Math.pow(2, retryCount);  // Exponential backoff delay in seconds\n    \n    // Log the delay time for debugging\n    console.log(`Waiting for ${currentDelayInSeconds} seconds before retry...`);\n    \n    return {\n        json: {\n            retryCount: retryCount + 1,  // Increment retry count\n            waitTimeInSeconds: currentDelayInSeconds, // Pass the delay time in seconds\n            status: 'retrying',\n        }\n    };\n} else {\n    // If max retries are exceeded, return a failure response\n    return {\n        json: {\n            error: 'Max retries exceeded',\n            retryCount: retryCount,\n            status: 'failed'\n        }\n    };\n}\n"
+      },
+      "id": "5a45bd63-8822-4ff4-9ac5-fea4ba92ee2c",
+      "name": "Exponential Backoff2",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        2960,
+        592
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "amount": "={{ $json[\"waitTime\"] }}"
+      },
+      "id": "0b0c8360-e1ab-4221-a877-66d896d713cd",
+      "name": "Wait2",
+      "type": "n8n-nodes-base.wait",
+      "position": [
+        3152,
+        592
+      ],
+      "webhookId": "d9b32a26-861f-46d5-a8d7-0ede2ea37fe6",
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "maxItems": 3
+      },
+      "id": "3de1f288-7ff6-4302-b8a7-46bd0b44765d",
+      "name": "Limit",
+      "type": "n8n-nodes-base.limit",
+      "position": [
+        1920,
+        80
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3d16d922-0ed3-4a0f-9707-43797438970d",
+              "name": "area",
+              "type": "string",
+              "value": "={{ $json.area }}"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "114ad8a3-e073-4e57-8261-8b1ba95a39ca",
+      "name": "Areas",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1104,
+        80
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "9f5a5e37-faae-45db-8a22-ad7d5786ecfe",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.status }}",
+              "rightValue": ""
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "51aa0e46-930e-4ef4-ba88-54ded56f57ba",
+      "name": "Filter Areas",
+      "type": "n8n-nodes-base.filter",
+      "position": [
+        1312,
+        80
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "b64333b6-67ce-47c4-a2cc-07303278d178",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              },
+              "leftValue": "={{ $json.STATUS }}",
+              "rightValue": "Ignore"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5dfcaf39-bde8-4916-9736-59970293e49c",
+      "name": "Filter Subcategories",
+      "type": "n8n-nodes-base.filter",
+      "position": [
+        1440,
+        304
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "7424452f-e208-4e7e-8144-d0c6278bc0f0",
+              "operator": {
+                "type": "object",
+                "operation": "empty",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.body }}",
+              "rightValue": ""
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "45fd4de4-2fbe-4415-b722-d543b8d3bd0a",
+      "name": "If Empty",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        1696,
+        688
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "row_number",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "id": "a34fe858-aa19-45e7-83ac-ad2116b1e630",
+      "name": "Split Out",
+      "type": "n8n-nodes-base.splitOut",
+      "position": [
+        1712,
+        80
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "jsCode": "// Keep only Google Maps businesses that do not have a website listed.\nreturn items.filter((item) => {\n  const website = item.json?.place?.websiteUri;\n  return website === undefined || website === null || String(website).trim() === '';\n});\n"
+      },
+      "id": "4cf61ce2-6e87-4a4e-8753-198be9be4b82",
+      "name": "Only Businesses Without Website",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        1968,
+        336
+      ],
+      "typeVersion": 2
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking \"Execute Workflow\"": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run workflow every hours": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Max Retries1": {
+      "main": [
+        [
+          {
+            "node": "Stop and Error1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add rows in Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GMaps API": {
+      "main": [
+        [
+          {
+            "node": "If Empty",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Status to Success": {
+      "main": [
+        [
+          {
+            "node": "Loop Subcats",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Exponential Backoff1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add rows in Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "GS - Get Status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Exponential Backoff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Row Number": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Place ID": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Exponential Backoff": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Add rows in Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Check Max Retries1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Max Retries": {
+      "main": [
+        [
+          {
+            "node": "Stop and Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Status to Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Exponential Backoff1": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Check Max Retries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "GS - Get Gauteng Areas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GS - Get Subcategory": {
+      "main": [
+        [
+          {
+            "node": "Filter Subcategories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subcategory": {
+      "main": [
+        [
+          {
+            "node": "Loop Subcats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Place Array": {
+      "main": [
+        [
+          {
+            "node": "Only Businesses Without Website",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Subcats": {
+      "main": [
+        [
+          {
+            "node": "Loop Areas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Area",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GS - Get Status": {
+      "main": [
+        [
+          {
+            "node": "Update Status to Success",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Exponential Backoff2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Max Retries2": {
+      "main": [
+        [
+          {
+            "node": "Stop and Error2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Exponential Backoff2": {
+      "main": [
+        [
+          {
+            "node": "Wait2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait2": {
+      "main": [
+        [
+          {
+            "node": "Check Max Retries2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Loop Areas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Subcategories": {
+      "main": [
+        [
+          {
+            "node": "Subcategory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Empty": {
+      "main": [
+        [
+          {
+            "node": "Loop Subcats",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Place Array",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only Businesses Without Website": {
+      "main": [
+        [
+          {
+            "node": "Set Place ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GS - Get Gauteng Areas": {
+      "main": [
+        [
+          {
+            "node": "Areas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Areas": {
+      "main": [
+        [
+          {
+            "node": "Filter Areas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Areas": {
+      "main": [
+        [
+          {
+            "node": "Set Row Number",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Area": {
+      "main": [
+        [
+          {
+            "node": "GMaps API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Areas": {
+      "main": [
+        [],
+        [
+          {
+            "node": "GS - Get Subcategory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "54deb71e-5ad0-4ef6-a268-b27ad96300fd",
+  "meta": {
+    "instanceId": "b87bdb8d828cf29e50135cf4e4ce475486344dcd34b9018e0141dd1891f7d52c"
+  },
+  "nodeGroups": [],
+  "id": "HQzpAoPE4ZEz2gCT",
+  "tags": []
+}
